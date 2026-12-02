@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отзывы — QuietSpot</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { padding-bottom: 50px; }
+        .container { max-width: 600px; margin: 40px auto; padding: 0 20px; }
+        h1 { color: var(--heading-color); margin-bottom: 20px; text-align: center; }
+        .review-form { background: var(--card-bg); padding: 30px; border-radius: 15px; box-shadow: var(--card-shadow); margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 10px; color: var(--heading-color); font-weight: 600; }
+        .stars { display: flex; gap: 10px; font-size: 30px; cursor: pointer; color: var(--border-color); }
+        .stars span:hover, .stars span.active { color: #f1c40f; }
+        textarea { width: 100%; padding: 12px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-color); border-radius: 10px; font-size: 16px; resize: vertical; min-height: 100px; outline: none; }
+        textarea:focus { border-color: #27ae60; }
+        .radio-group { display: flex; gap: 20px; color: var(--text-color); }
+        .radio-group label { font-weight: normal; display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-color); }
+        .btn-submit { width: 100%; padding: 15px; font-size: 18px; border-radius: 10px; }
+        .reviews-list { display: flex; flex-direction: column; gap: 15px; }
+        .review-card { background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: var(--card-shadow); border-left: 5px solid #f1c40f; }
+        .review-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: var(--text-muted); }
+        .review-stars { color: #f1c40f; font-size: 18px; }
+        .review-text { color: var(--text-color); }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo"><span>●</span> QuietSpot</a>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" title="Переключить тему">🌙</button>
+                <a href="index.html" class="btn-login" style="padding: 8px 20px;">← На главную</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <h1>Оставьте отзыв</h1>
+        <div class="review-form">
+            <div class="form-group">
+                <label>Общая оценка</label>
+                <div class="stars" id="starRating">
+                    <span data-value="1">★</span><span data-value="2">★</span><span data-value="3">★</span><span data-value="4">★</span><span data-value="5">★</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Уровень шума</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="noise" value="Тихо" checked> 🤫 Тихо</label>
+                    <label><input type="radio" name="noise" value="Средне"> 😐 Средне</label>
+                    <label><input type="radio" name="noise" value="Шумно"> 📢 Шумно</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Ваш комментарий</label>
+                <textarea id="reviewText" placeholder="Расскажите, как вам место, есть ли розетки и быстрый ли Wi-Fi..."></textarea>
+            </div>
+            <button class="btn-submit" onclick="submitReview()">Отправить отзыв</button>
+        </div>
+
+        <h2 style="color: var(--heading-color); margin-bottom: 20px;">Последние отзывы</h2>
+        <div class="reviews-list" id="reviewsList"></div>
+    </div>
+
+    <script src="theme.js"></script>
+    <script>
+        let currentRating = 5;
+        const stars = document.querySelectorAll('#starRating span');
+        stars.forEach(s => s.classList.add('active'));
+
+        stars.forEach(star => {
+            star.addEventListener('click', () => {
+                currentRating = parseInt(star.getAttribute('data-value'));
+                updateStars(currentRating);
+            });
+        });
+
+        function updateStars(rating) {
+            stars.forEach(s => {
+                if (parseInt(s.getAttribute('data-value')) <= rating) s.classList.add('active');
+                else s.classList.remove('active');
+            });
+        }
+
+        function submitReview() {
+            const noise = document.querySelector('input[name="noise"]:checked').value;
+            const text = document.getElementById('reviewText').value.trim();
+            if (!text) { alert('Пожалуйста, напишите комментарий!'); return; }
+
+            const newReview = { rating: currentRating, noise: noise, text: text, date: new Date().toLocaleDateString('ru-RU') };
+            let reviews = JSON.parse(localStorage.getItem('quietSpotReviews')) || [];
+            reviews.unshift(newReview);
+            localStorage.setItem('quietSpotReviews', JSON.stringify(reviews));
+
+            document.getElementById('reviewText').value = '';
+            currentRating = 5;
+            updateStars(5);
+            document.querySelector('input[name="noise"][value="Тихо"]').checked = true;
+            renderReviews();
+        }
+
+        function renderReviews() {
+            const list = document.getElementById('reviewsList');
+            let reviews = JSON.parse(localStorage.getItem('quietSpotReviews')) || [];
+            list.innerHTML = '';
+            if (reviews.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Пока нет отзывов. Станьте первым!</p>';
+                return;
+            }
+            reviews.forEach(review => {
+                const card = document.createElement('div');
+                card.className = 'review-card';
+                card.innerHTML = `
+                    <div class="review-header">
+                        <div class="review-stars">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</div>
+                        <span>${review.date} | Шум: ${review.noise}</span>
+                    </div>
+                    <div class="review-text">${review.text}</div>`;
+                list.appendChild(card);
+            });
+        }
+        renderReviews();
+    </script>
+</body>
+</html>
