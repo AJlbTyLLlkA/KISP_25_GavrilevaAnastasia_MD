@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои брони — QuietSpot</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { padding-bottom: 50px; }
+        .container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+        h1 { color: var(--heading-color); margin-bottom: 30px; }
+        .user-card { background: var(--card-bg); padding: 30px; border-radius: 15px; box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 20px; margin-bottom: 40px; }
+        .avatar { width: 80px; height: 80px; background: #27ae60; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; }
+        .user-info h2 { color: var(--heading-color); margin-bottom: 5px; }
+        .user-info p { color: var(--text-muted); }
+        .bookings-list { display: flex; flex-direction: column; gap: 15px; }
+        .booking-item { background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: var(--card-shadow); border-left: 5px solid #27ae60; display: flex; justify-content: space-between; align-items: center; }
+        .booking-details h3 { color: var(--heading-color); margin-bottom: 5px; }
+        .booking-details p { color: var(--text-muted); font-size: 14px; }
+        .booking-actions { display: flex; align-items: center; gap: 15px; }
+        .status { background: rgba(39, 174, 96, 0.2); color: #27ae60; padding: 5px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; white-space: nowrap; }
+        .btn-cancel { background: rgba(229, 57, 53, 0.2); color: #e53935; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .btn-cancel:hover { background: #e53935; color: white; }
+        .empty-state { text-align: center; padding: 50px 20px; background: var(--card-bg); border-radius: 15px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo"><span>●</span> QuietSpot</a>
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" title="Переключить тему">🌙</button>
+                <a href="map.html" class="btn-login" style="padding: 8px 20px;">К карте →</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <h1>Личный кабинет</h1>
+        <div class="user-card">
+            <div class="avatar">А</div>
+            <div class="user-info">
+                <h2>Александр</h2>
+                <p>alex@example.com</p>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 20px; color: var(--heading-color);">Мои брони</h2>
+        <div class="bookings-list" id="bookingsList"></div>
+    </div>
+
+    <!-- Модальное окно отмены -->
+    <div class="modal-overlay" id="cancelModal">
+        <div class="modal-content">
+            <h3 style="color: var(--heading-color); margin-bottom: 15px;">Подтвердите действие</h3>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">Вы уверены, что хотите отменить эту бронь?</p>
+            <div class="modal-buttons">
+                <button class="btn-modal btn-yes" id="confirmCancelBtn">Да</button>
+                <button class="btn-modal btn-no" id="closeModalBtn">Нет</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="theme.js"></script>
+    <script>
+        let bookings = JSON.parse(localStorage.getItem('quietSpotBookings')) || [];
+        const listContainer = document.getElementById('bookingsList');
+        const modal = document.getElementById('cancelModal');
+        let bookingIndexToCancel = null;
+
+        function renderBookings() {
+            listContainer.innerHTML = '';
+            if (bookings.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="empty-state">
+                        <p style="font-size: 40px; margin-bottom: 10px;">📭</p>
+                        <p>У вас пока нет активных броней.</p>
+                        <a href="map.html" style="color: #27ae60; font-weight: bold; text-decoration: none;">Найти место</a>
+                    </div>`;
+                return;
+            }
+            bookings.forEach((booking, index) => {
+                const item = document.createElement('div');
+                item.className = 'booking-item';
+                item.innerHTML = `
+                    <div class="booking-details">
+                        <h3>${booking.place}</h3>
+                        <p>📅 ${booking.date} в ${booking.time}</p>
+                    </div>
+                    <div class="booking-actions">
+                        <div class="status">Подтверждено</div>
+                        <button class="btn-cancel" onclick="openCancelModal(${index})" title="Отменить бронь">✕</button>
+                    </div>`;
+                listContainer.appendChild(item);
+            });
+        }
+
+        window.openCancelModal = function(index) {
+            bookingIndexToCancel = index;
+            modal.classList.add('active');
+        }
+
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            modal.classList.remove('active');
+            bookingIndexToCancel = null;
+        });
+
+        document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+            if (bookingIndexToCancel !== null) {
+                bookings.splice(bookingIndexToCancel, 1);
+                localStorage.setItem('quietSpotBookings', JSON.stringify(bookings));
+                renderBookings();
+                modal.classList.remove('active');
+                bookingIndexToCancel = null;
+            }
+        });
+
+        renderBookings();
+    </script>
+</body>
+</html>
